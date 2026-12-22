@@ -6,6 +6,7 @@ import { PACKS, today, useRecall } from './useRecall.ts';
 import { minutesSaved } from '../core/exposure.ts';
 import { nextStep } from '../core/correction.ts';
 import { csv, download } from './export.ts';
+import Send from './Send.tsx';
 
 const nice = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -137,6 +138,8 @@ export default function App() {
               <button className="primary" disabled={!nextUp} onClick={() => setOpen(nextUp)}>Open the next question</button>
               {data.sample && <button disabled={!nextUp} onClick={() => actions.simulate(people)}>Simulate the rest</button>}
             </div>
+            <Send waiting={people.length - answered.length} onReplies={actions.replies} onLinks={() => download('recall-links.csv',
+              csv([['learner_id', 'link', 'message'], ...actions.links(people).map(([id, link]) => [id, link, `Something you learned has changed. One question: ${link}`])]), 'text/csv')} />
             <p className="muted">A two-minute correction instead of the whole course: about {Math.round(time.saved / 60)} hours less, assuming a {data.courses[0]?.minutes ?? 45}-minute course.</p>
           </>}
         </section>
@@ -167,7 +170,7 @@ export default function App() {
         <p className="caption" aria-live="polite">{recalled ? `${people.length - answered.length} certificates waiting. Select a turned card to see that person's question.` : `${certs.length} certificates on the wall.`}</p>
       </main>
 
-      {open && <Learner key={open} card={card} name={open} done={outcomes[open]} onAnswer={o => actions.answer(open, o)} onClose={() => setOpen(undefined)} />}
+      {open && <Learner key={open} card={card} name={open} done={outcomes[open]} getLink={() => actions.links([open])[0]?.[1]} onAnswer={o => actions.answer(open, o)} onClose={() => setOpen(undefined)} />}
     </div>
   );
 }

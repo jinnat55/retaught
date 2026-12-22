@@ -16,9 +16,10 @@ Only those who answer with the old fact, or are unsure, see the correction.
 2. **Sentences.** Keyword rules suggest sentences in PowerPoint, SCORM or Markdown courses. A person confirms or rejects each one, and can add missed ones.
 3. **Recall.** Confirmed sentences are joined to completion records. "Learned before it changed" and "taught after it had changed" are kept apart. Someone who later completed a version that was checked and found clean is not recalled; an unchecked version clears nobody.
 4. **Question.** One scenario question, then the correction with its source.
-5. **Record.** Every decision goes into a hash-chained log that can be downloaded.
+5. **Send.** Download one private link per person, or copy a single one. The learner answers on their own phone and sends back a short code. Paste the codes, or a whole email, to record them.
+6. **Record.** Every decision goes into a hash-chained log that can be downloaded.
 
-No account, no API key, no server. Course files and learner lists stay in the browser.
+No account, no API key, no server of our own. Course files and learner lists stay in the browser.
 
 ## Run it
 
@@ -43,7 +44,10 @@ This is not first aid instruction. Take an accredited course.
 ## Limits
 
 - Suggestions come from keyword rules. They can miss a sentence or flag a correct one, which is why a person decides.
-- Questions open in the manager's browser. Sending them to learners needs a server, which this version does not have.
+- You send the links from your own email or chat. Retaught does not send mail.
+- A link carries the question in the part after `#`, which is not sent to a web server. It holds a random ticket, not a name.
+- A reply code has a check digit against typing mistakes, not a signature. It does not prove who answered, and someone who reads the link's contents could make one.
+- Replies must be pasted into the same browser that made the links.
 - The log reveals partial edits. It is not tamper-proof: someone who rewrites the whole chain will not be detected.
 - SCORM packages that build their text with JavaScript cannot be read, because course scripts are never run.
 - A person counts as answered after one question. There is no later re-check yet.

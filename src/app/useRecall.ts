@@ -3,6 +3,8 @@ import type { ChangeCard, Completion, CourseVersion, Finding, Outcome, Receipt, 
 import { suggest } from '../core/matcher.ts';
 import { exposures } from '../core/exposure.ts';
 import { append, verify } from '../core/receipt.ts';
+import { inviteHash, newTicket, readReplies } from '../core/link.ts';
+import { grade } from '../core/correction.ts';
 import { completionsFromCsv, statementsFromPptx, statementsFromScorm, statementsFromText } from '../core/ingest.ts';
 import choking from '../../packs/child-choking-2025.json';
 import allergen from '../../packs/allergen-nine-us.json';
@@ -16,6 +18,8 @@ export interface Data { sample: boolean; courses: CourseVersion[]; completions: 
 interface State {
   data: Data; card: ChangeCard; findings: Finding[]; recalled: boolean;
   outcomes: Record<string, Outcome>; log: Receipt[];
+  /** Which random ticket was given to whom. It never leaves this browser. */
+  tickets?: Record<string, { card: string; learnerId: string }>;
   /** Work done on other changes, so switching back restores it. */
   saved?: Record<string, Pick<State, 'card' | 'findings' | 'recalled' | 'outcomes'>>;
 }
@@ -92,7 +96,7 @@ export function useRecall() {
     chooseCard: (card: ChangeCard) => {
       const prev = ref.current!;
       const saved = { ...prev.saved, [prev.card.id]: { card: prev.card, findings: prev.findings, recalled: prev.recalled, outcomes: prev.outcomes } };
-      const next = { ...fresh(prev.data, card), ...saved[card.id], log: prev.log, saved };
+      const next = { ...fresh(prev.data, card), ...saved[card.id], log: prev.log, saved, tickets: prev.tickets };
       ref.current = next; setState(next);
       record('change-selected', { card: card.id });
     },
@@ -112,6 +116,38 @@ export function useRecall() {
     answer: (learnerId: string, outcome: Outcome) => {
       patch({ outcomes: { ...ref.current!.outcomes, [learnerId]: outcome } });
       record('answer', { learnerId, outcome });
+    },
+    /** One link per person who has not answered. A person keeps the same ticket if asked again. */
+    links: (ids: string[]): [string, string][] => {
+      const { card, outcomes, tickets = {} } = ref.current!;
+      const next = { ...tickets };
+      const mine = new Map(Object.entries(next).filter(([, v]) => v.card === card.id).map(([t, v]) => [v.learnerId, t]));
+      const base = location.origin + location.pathname;
+      const rows = ids.filter(id => !outcomes[id]).map(id => {
+        const ticket = mine.get(id) ?? newTicket();
+        next[ticket] = { card: card.id, learnerId: id };
+        return [id, base + inviteHash({ ticket, card })] as [string, string];
+      });
+      patch({ tickets: next }); record('links-prepared', { card: card.id, count: rows.length });
+      return rows;
+    },
+    replies: (text: string): string => {
+      const { card, tickets = {} } = ref.current!;
+      const outcomes = { ...ref.current!.outcomes };
+      const read = readReplies(text);
+      let added = 0, seen = 0, unknown = 0;
+      const answers: { learnerId: string; outcome: Outcome }[] = [];
+      for (const { ticket, option } of read) {
+        const who = tickets[ticket];
+        if (!who || who.card !== card.id || !card.probe.options[option]) { unknown++; continue; }
+        if (outcomes[who.learnerId]) { seen++; continue; }
+        const outcome = grade(card, option);
+        outcomes[who.learnerId] = outcome; answers.push({ learnerId: who.learnerId, outcome }); added++;
+      }
+      patch({ outcomes });
+      for (const a of answers) record('answer', { ...a, via: 'reply-code' });
+      if (!read.length) return 'No valid code found. Check that the whole code was pasted.';
+      return [`${added} recorded.`, seen && `${seen} already answered.`, unknown && `${unknown} not from this change or this browser.`].filter(Boolean).join(' ');
     },
     /** Sample data only. The log says these were simulated. */
     simulate: (ids: string[]) => {

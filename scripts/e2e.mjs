@@ -16,6 +16,23 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   for (const c of await cards.filter({ hasText: 'still cough' }).all()) await c.getByRole('button', { name: 'It does not' }).click();
   await cards.filter({ hasText: 'navel' }).getByRole('button', { name: 'Teaches the old fact' }).click();
   await p.getByRole('button', { name: /Recall 162 people/ }).click(); await shot('2-recalled');
+  // Send one person their link, answer it on a separate page, and paste the code back.
+  await p.getByRole('button', { name: 'Open the next question' }).click();
+  await p.getByRole('button', { name: "Get this person's link to send" }).click();
+  const link = await p.getByLabel('Link for this person').inputValue();
+  await p.getByRole('button', { name: 'Close' }).click();
+  const who = await b.newPage({ viewport: { width: w, height: h } });
+  who.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await who.goto(link); await who.getByRole('button', { name: /Abdominal thrusts, repeated/ }).click();
+  const code = await who.locator('.code').innerText();
+  await who.screenshot({ path: `shots/${w}-answer.png`, fullPage: true });
+  if (await who.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push('answer page overflows');
+  await who.close();
+  await p.getByLabel('Paste the replies here').fill(`Done. ${code}`);
+  await p.getByRole('button', { name: 'Record the answers' }).click();
+  await p.getByText('1 recorded.').waitFor();
+  const dl = p.waitForEvent('download');
+  await p.getByRole('button', { name: 'Download 161 links' }).click(); await dl;
   await p.getByRole('button', { name: 'Open the next question' }).click();
   await p.getByRole('button', { name: /Abdominal thrusts, repeated/ }).click(); await shot('3-learner');
   await p.getByRole('button', { name: 'Close' }).click();
