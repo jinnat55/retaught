@@ -8,6 +8,8 @@ export default function Learner({ card, name, done, onAnswer, onClose }:
   const dialog = useRef<HTMLDialogElement>(null);
   const [outcome, setOutcome] = useState(done);
   useEffect(() => { dialog.current?.showModal(); }, []);
+  const result = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (outcome) result.current?.focus(); }, [outcome]);
   const fix = refutation(card);
   return (
     <dialog ref={dialog} className="phone" onClose={onClose} aria-label={`Recall question for ${name}`}>
@@ -20,11 +22,11 @@ export default function Learner({ card, name, done, onAnswer, onClose }:
             <button key={o.text} className="option" onClick={() => { const r = grade(card, i); setOutcome(r); onAnswer(r); }}>{o.text}</button>
           ))}
         </> : nextStep(outcome) === 'release' ? <>
-          <h2 className="ok">You already know the new step.</h2>
+          <h2 className="ok" ref={result} tabIndex={-1}>You already know the new step.</h2>
           <p>{fix.now}</p>
           <p className="muted">Nothing else to do.</p>
         </> : <>
-          <h2>This has changed.</h2>
+          <h2 ref={result} tabIndex={-1}>This has changed.</h2>
           <p className="muted">What you may have learned</p><p className="old">{fix.old}</p>
           <p className="muted">What to do now. {fix.change}</p><p className="new">{fix.now}</p>
           <p><a href={fix.source.url} target="_blank" rel="noreferrer">{fix.source.name}</a></p>

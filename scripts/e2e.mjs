@@ -5,6 +5,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['
 let failed = false;
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
+  p.on('dialog', d => d.accept());
   const errors = [];
   p.on('console', m => m.type() === 'error' && errors.push(m.text()));
   p.on('pageerror', e => errors.push(e.message));
@@ -19,8 +20,12 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.getByRole('button', { name: /Abdominal thrusts, repeated/ }).click(); await shot('3-learner');
   await p.getByRole('button', { name: 'Close' }).click();
   await p.getByRole('button', { name: 'Simulate the rest' }).click(); await shot('4-done');
-  await p.getByText('162 answered').waitFor();
+  await p.getByText('162 answered, ').waitFor();
   await p.getByText('Each entry matches').waitFor();
+  // Switching to another change and back must keep the work and the record.
+  await p.getByLabel('Change to recall').selectOption('allergen-nine-us');
+  await p.getByLabel('Change to recall').selectOption('child-choking-2025');
+  await p.getByText('162 answered, ').waitFor();
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   if (overflow || errors.length) { failed = true; console.log(w, { overflow, errors }); }
   await p.getByRole('button', { name: 'Reset the sample' }).click();

@@ -26,7 +26,7 @@ function paint(c: Cert, face: 'front' | 'back'): THREE.CanvasTexture {
   } else if (c.status === 'updated') {
     g.fillStyle = '#1f7a4d'; g.fillRect(0, 0, 320, 224);
     g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(12, 12, 296, 200);
-    g.fillStyle = '#fff'; fit('Up to date', 82, 48, 800); fit(c.name, 136, 30, 650);
+    g.fillStyle = '#fff'; fit('Answered', 82, 48, 800); fit(c.name, 136, 30, 650);
     g.lineWidth = 9; g.beginPath(); g.moveTo(136, 174); g.lineTo(154, 192); g.lineTo(188, 158); g.stroke();
   } else {
     g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, 320, 224);

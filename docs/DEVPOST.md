@@ -10,13 +10,13 @@ Cars get recalled. What people were taught does not. We fix that.
 In October 2025 the American Heart Association changed what to do when a conscious child is choking. Courses can be edited in a day. The people who already passed the old course are still holding the old step.
 
 ## What it does
-Retaught takes one approved change, finds the sentences in your courses that teach the old fact, traces them to the people who completed that version, and asks each person one question. Only those who answer with the old fact, or are unsure, see the correction. Every decision goes into a record you can download.
+Retaught takes one approved change, finds the sentences in your courses that teach the old fact, traces them to the people who completed that version, and puts one question to each of them (in this version the manager opens it on their own screen). Only those who answer with the old fact, or are unsure, see the correction. Every decision goes into a record you can download.
 
 ## How we built it
 React, TypeScript and Vite, with a three.js certificate wall. PowerPoint and SCORM files are read in the browser with JSZip. Keyword rules suggest sentences and a person decides. Exposure is computed by plain, tested code. The log is hash-chained with Web Crypto. No server, account or API key.
 
 ## Challenges
-Telling a sentence that teaches the old step from one that only mentions it. In the sample course, "Do not give abdominal thrusts while a child can still cough" is correct, yet it matches. That is why nothing is recalled until a person confirms the sentence.
+Telling a sentence that teaches the old step from one that only mentions it. In the sample course, "Do not give abdominal thrusts while a choking child can still cough forcefully" is correct, yet it matches. That is why nothing is recalled until a person confirms the sentence.
 
 ## Accomplishments
 The whole flow runs end to end at laptop and phone widths with no key.
@@ -28,7 +28,7 @@ Change-only training is not new. The useful part is the link from one sentence t
 Sending questions to learners, learning system connectors, and a pilot with a childcare provider.
 
 ## Business model (assumptions)
-Buyer: the training or compliance lead at a company with 200 to 5,000 frontline staff. Starter $99 a month up to 100 learners; Growth $1 per learner per month; change-card libraries $2,000 a year per industry.
+Buyer: the training or compliance lead at a company with 200 to 5,000 frontline staff. Starter $99 a month up to 100 learners; Growth $1 per learner per month; planned change-card libraries $2,000 a year per industry.
 
 ## Built with
 react, typescript, vite, three.js, jszip, web-crypto, python-pptx

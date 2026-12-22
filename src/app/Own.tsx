@@ -27,7 +27,7 @@ export function OwnFiles({ onData }: { onData: (d: Data) => void }) {
       for (const [i, f] of courses.entries()) loaded.push({ courseId, version: versions[i]?.trim() ?? '', publishedAt: today(), minutes: 45, statements: await readCourse(f, f.name) });
       const { rows, errors } = completionsFromCsv(await list!.text());
       if (!rows.length) throw new Error(errors[0] ?? 'The completion list has no usable rows');
-      onData({ sample: false, courses: loaded, completions: rows });
+      onData({ sample: false, courses: loaded, completions: rows, skipped: errors });
     } catch (e) { setProblem([(e as Error).message]); }
     setBusy(false);
   }
@@ -60,7 +60,7 @@ export function OwnFiles({ onData }: { onData: (d: Data) => void }) {
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** A change typed in by the user. Its keywords drive the sentence search. */
-export function OwnChange({ onCard }: { onCard: (c: ChangeCard) => void }) {
+export function OwnChange({ onCard, onCancel }: { onCard: (c: ChangeCard) => void; onCancel: () => void }) {
   return (
     <form className="stack" onSubmit={e => {
       e.preventDefault();
@@ -81,7 +81,7 @@ export function OwnChange({ onCard }: { onCard: (c: ChangeCard) => void }) {
       <label>Source link<input name="url" type="url" pattern="https://.*" title="An https:// link" required /></label>
       <label>Words in the old lesson, separated by commas<input name="words" required /></label>
       <label>Question to ask each person<input name="question" required /></label>
-      <button className="primary">Use this change</button>
+      <div className="row"><button className="primary">Use this change</button><button type="button" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }

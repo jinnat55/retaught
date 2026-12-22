@@ -9,7 +9,7 @@ export function statementsFromText(text: string, file = 'course', window = 6): S
     const h = /^#{1,6}\s+(.*)/.exec(raw);
     if (h) { heading = h[1].trim(); recent.length = 0; }
     for (const part of (h ? h[1] : raw).split(/(?<=[.!?])\s+(?=[A-Z"])/)) {
-      const t = part.replace(/^[\s*\-•>|\d.)]+/, '').replace(/\s+/g, ' ').trim();
+      const t = part.replace(/^\s*(?:(?:[*\-•>|]|\d{1,3}[.)](?=\s))\s*)*/, '').replace(/\s+/g, ' ').trim();
       if (t.length < 8) continue;
       out.push({ id: `${file}:${line + 1}:${out.length}`, location: `${file}, line ${line + 1}`, text: t, context: [heading, ...recent].join('\n') });
       recent.push(t); if (recent.length > window) recent.shift();
@@ -28,7 +28,7 @@ export function completionsFromCsv(csv: string): { rows: Completion[]; errors: s
   lines.forEach((l, i) => {
     const v = l.map(x => x.trim()); const g = (n: string) => v[cols.indexOf(n)] ?? '';
     const at = g('completed_at'); const d = new Date(at + 'T00:00:00Z');
-    if (!g('learner_id') || !/^\d{4}-\d{2}-\d{2}$/.test(at) || isNaN(+d) || d.toISOString().slice(0, 10) !== at) errors.push(`Row ${i + 2}: missing learner or invalid date "${at}"`);
+    if (!g('learner_id') || !g('course_id') || !g('version') || !/^\d{4}-\d{2}-\d{2}$/.test(at) || isNaN(+d) || d.toISOString().slice(0, 10) !== at) errors.push(`Row ${i + 2}: missing learner, course or version, or invalid date "${at}"`);
     else rows.push({ learnerId: g('learner_id'), courseId: g('course_id'), version: g('version'), completedAt: at });
   });
   return { rows, errors };
@@ -84,14 +84,16 @@ function toStatements(blocks: { title: string; lines: string[]; where: string }[
 
 /** PowerPoint: slide text, tables and speaker notes. XML is read as text only; nothing is executed. */
 export async function statementsFromPptx(file: Blob | ArrayBuffer | Uint8Array, name = 'course.pptx'): Promise<Statement[]> {
-  const parts = await open(file, /^ppt\/(slides\/slide|notesSlides\/notesSlide)\d+\.xml$/);
-  const blocks = parts.map(p => {
-    const lines = [...p.xml.matchAll(/<a:p[ >][\s\S]*?<\/a:p>/g)]
-      .map(m => [...m[0].matchAll(/<a:t(?: [^>]*)?>([\s\S]*?)<\/a:t>/g)].map(t => decode(t[1])).join(''))
+  const all = await open(file, /^ppt\/(slides\/slide\d+\.xml|notesSlides\/(_rels\/)?notesSlide\d+\.xml(\.rels)?)$/);
+  const rels = new Map(all.filter(p => p.name.endsWith('.rels')).map(p => [p.name.replace('_rels/', '').replace(/\.rels$/, ''), /slide(\d+)\.xml/.exec(p.xml)?.[1]]));
+  const blocks = all.filter(p => !p.name.endsWith('.rels')).map(p => {
+    // Splitting on the closing tag stays fast even for a hostile file with unclosed tags.
+    const lines = p.xml.replace(/<a:br\b[^<>]*>/g, '<a:t> </a:t>').split('</a:p>')
+      .map(chunk => [...chunk.matchAll(/<a:t(?: [^<>]*)?>([^<]*)<\/a:t>/g)].map(t => decode(t[1])).join(''))
       .filter(l => l.trim() && !/^\d+$/.test(l.trim()));
     const n = /(\d+)\.xml$/.exec(p.name)![1];
-    const notes = p.name.includes('notesSlide');
-    return { title: lines[0] ?? '', lines, where: notes ? `notes ${n}` : `slide ${n}` };
+    const where = p.name.includes('notesSlide') ? `notes of slide ${rels.get(p.name) ?? n}` : `slide ${n}`;
+    return { title: lines[0] ?? '', lines, where };
   });
   if (!blocks.some(b => b.lines.length)) throw new Error('No readable slide text found');
   return toStatements(blocks, name);
@@ -101,11 +103,15 @@ export async function statementsFromPptx(file: Blob | ArrayBuffer | Uint8Array, 
 export async function statementsFromScorm(file: Blob | ArrayBuffer | Uint8Array, name = 'course.zip'): Promise<Statement[]> {
   const parts = await open(file, /\.x?html?$/i);
   const blocks = parts.map(p => {
-    const text = decode(p.xml.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<\/(p|div|li|h[1-6]|tr|title)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' '));
+    // Line breaks in the source are only spacing in HTML, so they are collapsed before block tags become breaks.
+    const text = decode(p.xml.replace(/<(script|style)\b[\s\S]*?(<\/\1\s*>|$)/gi, ' ').replace(/<!--[\s\S]*?(-->|$)/g, ' ').replace(/\s+/g, ' ')
+      .replace(/<\/(p|div|li|h[1-6]|tr|title)>|<br\s*\/?>/gi, '\n').replace(/<[^<>]*>/g, ' '));
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
     return { title: lines[0] ?? '', lines, where: p.name };
   });
   if (!blocks.some(b => b.lines.length)) throw new Error('No readable HTML pages found in this package');
+  const words = blocks.flatMap(b => b.lines).join(' ');
+  if (/enable javascript/i.test(words) || (words.length < 200 && (await open(file, /\.js$/i)).length))
+    throw new Error('This package builds its text with JavaScript, which is never run, so it cannot be checked');
   return toStatements(blocks, name);
 }

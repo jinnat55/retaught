@@ -27,7 +27,7 @@ test('exposure separates superseded-since from already-outdated', () => {
   assert.deepEqual(e.map(x => [x.learnerId, x.kind, x.daysExposed]), [['a', 'superseded-since', 426], ['b', 'already-outdated', 204]]);
 });
 test('retrained on a fixed version means not exposed; unconfirmed findings expose nobody', () => {
-  assert.equal(exposures(c, [f('confirmed')], [done('a', '2025-06-01'), done('a', '2026-02-01', '2')], '2026-12-22').length, 0);
+  assert.equal(exposures(c, [f('confirmed')], [done('a', '2025-06-01'), done('a', '2026-02-01', '2')], '2026-12-22', [{ courseId: 'c', version: '2' }]).length, 0);
   assert.equal(exposures(c, [f('suggested')], [done('a', '2025-06-01')], '2026-12-22').length, 0);
 });
 test('an unapproved card cannot start a recall', () => assert.throws(() => exposures(card('child-choking-2025'), [], [], '2026-12-22')));
@@ -46,3 +46,15 @@ test('every pack has one old and one new answer, a source and no pre-approval', 
     assert.equal(p.probe.options.filter(o => o.kind === 'new').length, 1); assert.equal(p.probe.options.filter(o => o.kind === 'old').length, 1);
     assert.match(p.source.url, /^https:/); assert.equal(p.approvedBy, null); }
 });
+
+test('a later version that was never checked does not clear anyone; a checked clean one does', () => {
+  const later = [done('a', '2025-06-01'), done('a', '2026-02-01', '5')];
+  assert.equal(exposures(c, [f('confirmed')], later, '2026-12-22', [{ courseId: 'c', version: '1' }]).length, 1);
+  assert.equal(exposures(c, [f('confirmed')], later, '2026-12-22', [{ courseId: 'c', version: '5' }]).length, 0);
+  assert.equal(exposures(c, [f('confirmed'), { ...f('suggested'), version: '5' }], later, '2026-12-22', [{ courseId: 'c', version: '5' }]).length, 1);
+});
+test('leading numbers stay; list markers go', () => {
+  assert.deepEqual(statementsFromText('8 major food allergens must be listed.\n- Call 911 first\n2. Wash your hands').map(s => s.text),
+    ['8 major food allergens must be listed.', 'Call 911 first', 'Wash your hands']);
+});
+test('rows without a course or version are reported', () => assert.equal(completionsFromCsv('learner_id,course_id,version,completed_at\na,,1,2025-01-01').errors.length, 1));

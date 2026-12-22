@@ -12,10 +12,12 @@ export const PACKS = [choking, allergen, password] as ChangeCard[];
 const KEY = 'retaught:v1';
 export const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
-export interface Data { sample: boolean; courses: CourseVersion[]; completions: Completion[] }
+export interface Data { sample: boolean; courses: CourseVersion[]; completions: Completion[]; skipped?: string[] }
 interface State {
   data: Data; card: ChangeCard; findings: Finding[]; recalled: boolean;
   outcomes: Record<string, Outcome>; log: Receipt[];
+  /** Work done on other changes, so switching back restores it. */
+  saved?: Record<string, Pick<State, 'card' | 'findings' | 'recalled' | 'outcomes'>>;
 }
 
 export async function readCourse(file: Blob, name: string): Promise<Statement[]> {
@@ -50,9 +52,10 @@ export function useRecall() {
   const [logOk, setLogOk] = useState(true);
   const ref = useRef(state); ref.current = state;
   const queue = useRef(Promise.resolve());
+  const generation = useRef(0);
 
   const reset = useCallback(async () => {
-    try { setState(fresh(await loadSample(), PACKS[0])); setError(''); }
+    try { const next = fresh(await loadSample(), PACKS[0]); generation.current++; ref.current = next; setState(next); setError(''); }
     catch (e) { setError((e as Error).message); }
   }, []);
   useEffect(() => { if (!ref.current) void reset(); }, [reset]);
@@ -64,7 +67,9 @@ export function useRecall() {
 
   /** Log entries are appended one at a time so each one hashes the one before it. */
   const record = useCallback((type: string, data: unknown) => {
+    const born = generation.current;
     queue.current = queue.current.then(async () => {
+      if (born !== generation.current) return; // the sample was reset after this was queued
       const log = await append(ref.current!.log, type, data, new Date().toISOString());
       ref.current = { ...ref.current!, log };
       setState(s => s && { ...s, log });
@@ -72,20 +77,34 @@ export function useRecall() {
   }, []);
   const patch = useCallback((p: Partial<State>) => { ref.current = { ...ref.current!, ...p }; setState(ref.current); }, []);
 
-  const exposed = useMemo(() => state?.card.approvedBy ? exposures(state.card, state.findings, state.data.completions, today()) : [], [state?.card, state?.findings, state?.data]);
+  const exposed = useMemo(() => state?.card.approvedBy ? exposures(state.card, state.findings, state.data.completions, today(), state.data.courses) : [], [state?.card, state?.findings, state?.data]);
 
   const actions = {
     reset,
     setError,
-    useData: (data: Data) => { const next = fresh(data, ref.current?.card ?? PACKS[0]); ref.current = next; setState(next); setError(''); },
-    chooseCard: (card: ChangeCard) => { const next = fresh(ref.current!.data, card); ref.current = next; setState(next); },
+    /** New files mean new findings, but the record of earlier decisions is kept. */
+    useData: (data: Data) => {
+      const prev = ref.current!;
+      const next = { ...fresh(data, prev.card), log: prev.log };
+      ref.current = next; setState(next); setError('');
+      record('files-loaded', { sample: data.sample, courses: data.courses.map(c => `${c.courseId} ${c.version}`), completions: data.completions.length, skippedRows: data.skipped?.length ?? 0 });
+    },
+    chooseCard: (card: ChangeCard) => {
+      const prev = ref.current!;
+      const saved = { ...prev.saved, [prev.card.id]: { card: prev.card, findings: prev.findings, recalled: prev.recalled, outcomes: prev.outcomes } };
+      const next = { ...fresh(prev.data, card), ...saved[card.id], log: prev.log, saved };
+      ref.current = next; setState(next);
+      record('change-selected', { card: card.id });
+    },
     approve: (name: string) => { const card = { ...ref.current!.card, approvedBy: name }; patch({ card }); record('change-approved', card); },
     decide: (f: Finding, status: Finding['status']) => {
+      if (ref.current!.recalled) record('recall-withdrawn', { card: f.cardId, reason: 'a sentence decision changed' });
       patch({ findings: ref.current!.findings.map(x => x === f ? { ...x, status } : x), recalled: false });
       record(`sentence-${status}`, { course: f.courseId, version: f.version, location: f.location, quote: f.quote, by: f.by });
     },
     markByHand: (c: CourseVersion, s: Statement) => {
       const f: Finding = { cardId: ref.current!.card.id, courseId: c.courseId, version: c.version, statementId: s.id, location: s.location, quote: s.text, by: 'human', status: 'confirmed' };
+      if (ref.current!.recalled) record('recall-withdrawn', { card: f.cardId, reason: 'a sentence was added' });
       patch({ findings: [...ref.current!.findings, f], recalled: false });
       record('sentence-confirmed', { course: c.courseId, version: c.version, location: s.location, quote: s.text, by: 'human' });
     },
@@ -97,8 +116,9 @@ export function useRecall() {
     /** Sample data only. The log says these were simulated. */
     simulate: (ids: string[]) => {
       const outcomes = { ...ref.current!.outcomes };
-      ids.forEach((id, i) => { outcomes[id] ??= i % 5 === 0 ? 'unsure' : i % 3 === 0 ? 'already-knew' : 'held-old-belief'; });
-      patch({ outcomes }); record('answers-simulated-sample-data', { count: ids.length });
+      let count = 0;
+      ids.forEach((id, i) => { if (!outcomes[id]) count++; outcomes[id] ??= i % 5 === 0 ? 'unsure' : i % 3 === 0 ? 'already-knew' : 'held-old-belief'; });
+      patch({ outcomes }); record('answers-simulated-sample-data', { count });
     },
   };
   return { state, exposed, error, logOk, actions };

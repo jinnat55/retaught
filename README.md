@@ -14,7 +14,7 @@ Only those who answer with the old fact, or are unsure, see the correction.
 
 1. **Change.** A person approves a change card: old fact, new fact, date and source.
 2. **Sentences.** Keyword rules suggest sentences in PowerPoint, SCORM or Markdown courses. A person confirms or rejects each one, and can add missed ones.
-3. **Recall.** Confirmed sentences are joined to completion records. "Learned before it changed" and "taught after it had changed" are kept apart. Someone who later completed a fixed version is not recalled.
+3. **Recall.** Confirmed sentences are joined to completion records. "Learned before it changed" and "taught after it had changed" are kept apart. Someone who later completed a version that was checked and found clean is not recalled; an unchecked version clears nobody.
 4. **Question.** One scenario question, then the correction with its source.
 5. **Record.** Every decision goes into a hash-chained log that can be downloaded.
 
@@ -45,12 +45,14 @@ This is not first aid instruction. Take an accredited course.
 - Suggestions come from keyword rules. They can miss a sentence or flag a correct one, which is why a person decides.
 - Questions open in the manager's browser. Sending them to learners needs a server, which this version does not have.
 - The log reveals partial edits. It is not tamper-proof: someone who rewrites the whole chain will not be detected.
+- SCORM packages that build their text with JavaScript cannot be read, because course scripts are never run.
+- A person counts as answered after one question. There is no later re-check yet.
 - A version of a course that was not loaded is listed as "not checked".
 
 ## Business model (assumptions, not yet tested with buyers)
 
 For companies with 200 to 5,000 frontline staff who must show their training is current. It sits beside the learning system they already use.
-Starter $99 a month up to 100 learners, Growth $1 per learner per month, and maintained change-card libraries at $2,000 a year per industry.
+Starter $99 a month up to 100 learners, Growth $1 per learner per month, and, as a planned product, maintained change-card libraries at $2,000 a year per industry.
 
 ## Built with
 

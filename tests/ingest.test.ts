@@ -26,3 +26,13 @@ test('a broken or oversized file is refused with a clear message', async () => {
   await assert.rejects(statementsFromPptx(new Uint8Array([1, 2, 3])), /not a readable/);
   await assert.rejects(statementsFromPptx(new Uint8Array(26 * 1024 * 1024)), /larger than 25 MB/);
 });
+test('text broken across source lines or slide line breaks stays one sentence', async () => {
+  const z = new JSZip(); z.file('index.html', '<p>Give abdominal\n   thrusts now.</p>');
+  assert.equal((await statementsFromScorm(await z.generateAsync({ type: 'uint8array' })))[0].text, 'Give abdominal thrusts now.');
+  const d = new JSZip(); d.file('ppt/slides/slide1.xml', '<a:p><a:r><a:t>Give abdominal</a:t></a:r><a:br/><a:r><a:t>thrusts now.</a:t></a:r></a:p>');
+  assert.equal((await statementsFromPptx(await d.generateAsync({ type: 'uint8array' })))[0].text, 'Give abdominal thrusts now.');
+});
+test('a package that needs JavaScript is refused, not passed as clean', async () => {
+  const z = new JSZip(); z.file('index.html', '<p>Please enable JavaScript to view this course.</p>');
+  await assert.rejects(statementsFromScorm(await z.generateAsync({ type: 'uint8array' })), /JavaScript/);
+});

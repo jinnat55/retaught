@@ -8,5 +8,5 @@ export function grade(card: ChangeCard, optionIndex: number): Outcome {
 export function refutation(card: ChangeCard) {
   return { old: card.oldClaim, change: `This changed on ${new Date(card.effectiveAt + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.`, now: card.newClaim, source: card.source };
 }
-/** People who already know the new fact are released at once; the others are asked again after a delay. */
-export const nextStep = (o: Outcome) => (o === 'already-knew' ? 'release' : 'teach-then-recheck') as 'release' | 'teach-then-recheck';
+/** People who already know the new fact need nothing more; the others are shown the correction. */
+export const nextStep = (o: Outcome) => (o === 'already-knew' ? 'release' : 'teach') as 'release' | 'teach';

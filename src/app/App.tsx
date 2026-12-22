@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import Wall, { type Cert } from './Wall.tsx';
 import Learner from './Learner.tsx';
 import { OwnChange, OwnFiles } from './Own.tsx';
-import { PACKS, useRecall } from './useRecall.ts';
+import { PACKS, today, useRecall } from './useRecall.ts';
 import { minutesSaved } from '../core/exposure.ts';
 import { nextStep } from '../core/correction.ts';
 import { csv, download } from './export.ts';
@@ -58,13 +58,14 @@ export default function App() {
         <p>Cars get recalled. What people were taught does not. We fix that.</p>
         <nav>
           <button className="link" onClick={() => setOwn(own === 'files' ? '' : 'files')}>Use my own files</button>
-          <button className="link" onClick={() => { setOwn(''); setName(''); void actions.reset(); }}>Reset the sample</button>
+          <button className="link" onClick={() => { if (state.log.length && !confirm('Reset clears the sample and its record. Continue?')) return; setOwn(''); setName(''); void actions.reset(); }}>Reset the sample</button>
         </nav>
       </header>
 
       <aside>
         {data.sample && <p className="note">Sample company. The learners are made up. The guideline change is real.</p>}
         {error && <p className="error" role="alert">{error}</p>}
+        {!!data.skipped?.length && <details className="warn"><summary>{data.skipped.length} completion rows were skipped. These people are not traced.</summary>{data.skipped.map(x => <p key={x}>{x}</p>)}</details>}
         {own === 'files' && <section><h2>Your files</h2><p className="muted">They stay in this browser.</p><OwnFiles onData={d => { actions.useData(d); setOwn(''); }} /></section>}
 
         <section>
@@ -78,7 +79,7 @@ export default function App() {
             {card.id.startsWith('own-') && <option value={card.id}>{card.title}</option>}
             <option value="write">Write my own change</option>
           </select>
-          {own === 'change' && <OwnChange onCard={c => { actions.chooseCard(c); setOwn(''); }} />}
+          {own === 'change' && <OwnChange onCancel={() => setOwn('')} onCard={c => { actions.chooseCard(c); setOwn(''); }} />}
           <dl className="change">
             <dt>Taught before</dt><dd className="old">{card.oldClaim}</dd>
             <dt>True since {nice(card.effectiveAt)}</dt><dd className="new">{card.newClaim}</dd>
@@ -122,13 +123,13 @@ export default function App() {
         <section className={confirmed ? '' : 'locked'} inert={!confirmed}>
           <h2><span className="num">3</span>Recall</h2>
           {!recalled ? <>
-            <p>{confirmed ? `${people.length} people were taught a confirmed sentence.` : 'Confirm a sentence to see who was taught it.'}{waitingFindings > 0 && confirmed > 0 && ` ${waitingFindings} ${waitingFindings === 1 ? 'suggestion still needs' : 'suggestions still need'} your decision.`}</p>
+            <p>{confirmed ? `${people.length} people were taught a confirmed sentence.` : 'Confirm a sentence to see who was taught it.'}{card.effectiveAt > today() && ` This change takes effect on ${nice(card.effectiveAt)}, so nobody is recalled yet.`}{waitingFindings > 0 && confirmed > 0 && ` ${waitingFindings} ${waitingFindings === 1 ? 'suggestion still needs' : 'suggestions still need'} your decision.`}</p>
             <button className="primary" disabled={!people.length} onClick={() => actions.recall(people.length)}>Recall {people.length || ''} people</button>
           </> : <>
             <ul className="legend">
               <li><i className="since" />{since} learned it before it changed</li>
               <li><i className="outdated" />{exposed.length - since} were taught it after it had changed</li>
-              <li><i className="updated" />{answered.length} up to date again</li>
+              <li><i className="updated" />{answered.length} answered and turned green</li>
             </ul>
             <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={people.length} aria-valuenow={answered.length} aria-label="People reached"><b style={{ width: `${people.length ? answered.length / people.length * 100 : 0}%` }} /></div>
             <p>{answered.length} answered, {released} already knew, {answered.length - released} saw the correction, {people.length - answered.length} waiting.</p>
@@ -159,7 +160,7 @@ export default function App() {
           <div className="table"><table>
             <thead><tr><th>Learner</th><th>Completed</th><th>Status</th></tr></thead>
             <tbody>{certs.map(c => <tr key={c.id}><td>{c.name}</td><td>{c.date}</td><td>{
-              { clear: 'Not recalled', 'recalled-since': 'Recalled: changed after they learned it', 'recalled-outdated': 'Recalled: already out of date when taught', updated: 'Up to date again' }[c.status]
+              { clear: 'Not recalled', 'recalled-since': 'Recalled: changed after they learned it', 'recalled-outdated': 'Recalled: already out of date when taught', updated: 'Answered' }[c.status]
             }{c.status.startsWith('recalled') && <button className="link" onClick={() => setOpen(c.name)}>Open question</button>}</td></tr>)}</tbody>
           </table></div>
         )}

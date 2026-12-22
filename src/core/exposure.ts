@@ -3,19 +3,23 @@ const days = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - D
 const later = (a: string, b: string) => (a > b ? a : b);
 
 /** Who was taught the old claim? Joins confirmed findings to completions of that exact course version. */
-export function exposures(card: ChangeCard, findings: Finding[], completions: Completion[], today: string): Exposure[] {
+export function exposures(card: ChangeCard, findings: Finding[], completions: Completion[], today: string,
+  checked: { courseId: string; version: string }[] = []): Exposure[] {
   if (!card.approvedBy) throw new Error('Change card is not approved');
   if (today < card.effectiveAt) return [];
   const hit = new Map<string, string[]>();
   for (const f of findings) if (f.cardId === card.id && f.status === 'confirmed') {
     const k = JSON.stringify([f.courseId, f.version]); hit.set(k, [...(hit.get(k) ?? []), f.statementId]);
   }
-  // Latest completion per learner and course wins: someone retrained on a fixed version is no longer exposed.
+  // A later completion clears someone only if that version was actually checked: loaded, with nothing confirmed or undecided in it.
+  // A version nobody loaded proves nothing, so the person stays on the list.
+  const open = new Set(findings.filter(f => f.cardId === card.id && f.status === 'suggested').map(f => JSON.stringify([f.courseId, f.version])));
+  const clean = new Set(checked.map(c => JSON.stringify([c.courseId, c.version])).filter(k => !hit.has(k) && !open.has(k)));
   const last = new Map<string, Completion>();
-  for (const c of completions) {
+  for (const c of [...completions].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) {
     if (c.completedAt > today) continue;
-    const k = JSON.stringify([c.learnerId, c.courseId]); const p = last.get(k);
-    if (!p || c.completedAt >= p.completedAt) last.set(k, c);
+    const k = JSON.stringify([c.learnerId, c.courseId]), v = JSON.stringify([c.courseId, c.version]);
+    if (hit.has(v)) last.set(k, c); else if (clean.has(v)) last.delete(k);
   }
   return [...last.values()].flatMap(c => {
     const found = hit.get(JSON.stringify([c.courseId, c.version]));
