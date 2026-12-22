@@ -103,6 +103,7 @@ export default function App() {
               <li key={f.statementId} className={f.status}>
                 <blockquote>{f.quote}</blockquote>
                 <p className="muted">Version {f.version}, {f.location}{f.by === 'human' && ', added by hand'}</p>
+                {f.nearNew && <p className="warn">Back blows are mentioned just before this. It may be part of the new steps.</p>}
                 <div className="row">
                   <button aria-pressed={f.status === 'confirmed'} onClick={() => actions.decide(f, 'confirmed')}>Teaches the old fact</button>
                   <button aria-pressed={f.status === 'rejected'} onClick={() => actions.decide(f, 'rejected')}>It does not</button>

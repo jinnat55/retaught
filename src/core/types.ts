@@ -10,7 +10,8 @@ export interface ChangeCard {
   severity: Severity;
   source: { name: string; url: string; checkedAt: string };
   /** Deterministic matcher. Omit for cards typed in by a user: those need the LLM judge or manual marking. */
-  rule?: { any: string[]; context?: string; exclude?: string; maxLength?: number };
+  /** `nearby`: words of the new step. A match near them is still suggested, but marked and listed last. */
+  rule?: { any: string[]; context?: string; exclude?: string; maxLength?: number; nearby?: string };
   probe: Probe;
   approvedBy: string | null; // no card can start a recall until a person approves it
 }
@@ -22,6 +23,7 @@ export interface CourseVersion { courseId: string; version: string; publishedAt:
 export interface Finding {
   cardId: string; courseId: string; version: string; statementId: string; location: string; quote: string;
   by: 'rule' | 'llm' | 'human';
+  nearNew?: boolean; // the new step is mentioned close by, so this may be part of correct text
   status: 'suggested' | 'confirmed' | 'rejected'; // only 'confirmed' findings may expose learners
 }
 export interface Completion { learnerId: string; courseId: string; version: string; completedAt: string }

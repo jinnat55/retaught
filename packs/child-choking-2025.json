@@ -13,10 +13,12 @@
   "rule": {
     "any": [
       "abdominal thrusts?",
-      "heimlich"
+      "heimlich",
+      "upward thrusts?"
     ],
     "context": "chok",
-    "exclude": "back (?:blow|slap)|unresponsive|infant|pregnan"
+    "exclude": "back (?:blow|slap)|unresponsive|infant|pregnan|yourself",
+    "nearby": "back (?:blow|slap)|blows? to (?:the|their) back"
   },
   "probe": {
     "question": "A 6-year-old is choking, awake and cannot cough. What do you start with?",

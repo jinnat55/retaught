@@ -41,6 +41,17 @@ The guideline change is real: on 22 October 2025 the American Heart Association 
 ([source](https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival)).
 This is not first aid instruction. Take an accredited course.
 
+## How good are the suggestions?
+
+Checked on 22 December 2026 against sentences from search excerpts of public choking handouts and policies, for the sample change only. The sentences were labelled by an AI assistant, not by a first aid trainer.
+
+| Set | Sentences that teach the old step: found | Suggestions that were right |
+|---|---|---|
+| Used to adjust the rules (7 sources) | 7 of 7 | 7 of 11 |
+| Held back, not used for adjusting (8 sources) | 4 of 4 | 4 of 11 |
+
+So expect to reject more suggestions than you confirm on some material. Most wrong ones are a single step inside a correct procedure, or a warning such as "do not use abdominal thrusts on babies". A suggestion with back blows mentioned just before it is marked and listed last (on the held-back set all 3 marked ones were wrong). Both sets are small, and whole documents were not tested.
+
 ## Limits
 
 - Suggestions come from keyword rules. They can miss a sentence or flag a correct one, which is why a person decides.
