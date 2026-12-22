@@ -1,0 +1,38 @@
+{
+  "id": "allergen-nine-us",
+  "title": "Major food allergens (US)",
+  "oldClaim": "There are eight major food allergens.",
+  "newClaim": "There are nine major food allergens in the US: sesame was added.",
+  "effectiveAt": "2023-01-01",
+  "severity": "critical",
+  "source": {
+    "name": "US FDA, FASTER Act",
+    "url": "https://www.fda.gov/food/food-allergies/faster-act-sesame-ninth-major-food-allergen",
+    "checkedAt": "2026-12-22"
+  },
+  "rule": {
+    "any": [
+      "\\b(?:eight|8|big (?:8|eight)|top (?:8|eight))\\b[^.]{0,40}allerg",
+      "allergens?[^.]{0,20}\\bbig (?:8|eight)\\b"
+    ],
+    "exclude": "sesame|nine|\\b9\\b|no longer|used to be"
+  },
+  "probe": {
+    "question": "A guest in the US asks about major allergens. Which one is missing from a list of milk, eggs, fish, shellfish, tree nuts, peanuts, wheat and soy?",
+    "options": [
+      {
+        "text": "None, that is all of them",
+        "kind": "old"
+      },
+      {
+        "text": "Sesame",
+        "kind": "new"
+      },
+      {
+        "text": "I am not sure",
+        "kind": "other"
+      }
+    ]
+  },
+  "approvedBy": null
+}

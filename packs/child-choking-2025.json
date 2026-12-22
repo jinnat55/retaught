@@ -1,0 +1,39 @@
+{
+  "id": "child-choking-2025",
+  "title": "Choking child who is conscious",
+  "oldClaim": "For a conscious choking child, give abdominal thrusts only.",
+  "newClaim": "For a conscious choking child, alternate 5 back blows with 5 abdominal thrusts until the object comes out or the child becomes unresponsive.",
+  "effectiveAt": "2025-10-22",
+  "severity": "critical",
+  "source": {
+    "name": "American Heart Association, 2025 guideline highlights",
+    "url": "https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival",
+    "checkedAt": "2026-12-22"
+  },
+  "rule": {
+    "any": [
+      "abdominal thrusts?",
+      "heimlich"
+    ],
+    "context": "chok",
+    "exclude": "back (?:blow|slap)|unresponsive|infant|pregnan"
+  },
+  "probe": {
+    "question": "A 6-year-old is choking, awake and cannot cough. What do you start with?",
+    "options": [
+      {
+        "text": "Abdominal thrusts, repeated until it clears",
+        "kind": "old"
+      },
+      {
+        "text": "5 back blows, then 5 abdominal thrusts, and repeat",
+        "kind": "new"
+      },
+      {
+        "text": "I am not sure",
+        "kind": "other"
+      }
+    ]
+  },
+  "approvedBy": null
+}

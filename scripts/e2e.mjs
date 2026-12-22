@@ -1,0 +1,35 @@
+// Whole flow at laptop and phone width, no key set. Exits non-zero on any failure or console error.
+import { chromium } from 'playwright';
+const url = process.env.URL ?? 'http://localhost:4173/';
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let failed = false;
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const p = await b.newPage({ viewport: { width: w, height: h } });
+  const errors = [];
+  p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  p.on('pageerror', e => errors.push(e.message));
+  const shot = async n => { await p.waitForTimeout(2500); await p.screenshot({ path: `shots/${w}-${n}.png` }); };
+  await p.goto(url); await p.getByText('240 certificates on the wall').waitFor(); await shot('1-start');
+  await p.getByLabel('Your name').fill('Training lead'); await p.getByRole('button', { name: 'Approve change' }).click();
+  const cards = p.locator('.findings li');
+  for (const c of await cards.filter({ hasText: 'still cough' }).all()) await c.getByRole('button', { name: 'It does not' }).click();
+  await cards.filter({ hasText: 'navel' }).getByRole('button', { name: 'Teaches the old fact' }).click();
+  await p.getByRole('button', { name: /Recall 162 people/ }).click(); await shot('2-recalled');
+  await p.getByRole('button', { name: 'Open the next question' }).click();
+  await p.getByRole('button', { name: /Abdominal thrusts, repeated/ }).click(); await shot('3-learner');
+  await p.getByRole('button', { name: 'Close' }).click();
+  await p.getByRole('button', { name: 'Simulate the rest' }).click(); await shot('4-done');
+  await p.getByText('162 answered').waitFor();
+  await p.getByText('Each entry matches').waitFor();
+  const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  if (overflow || errors.length) { failed = true; console.log(w, { overflow, errors }); }
+  await p.getByRole('button', { name: 'Reset the sample' }).click();
+  await p.getByRole('button', { name: 'Use my own files' }).click();
+  await p.getByLabel('Course files').setInputFiles('public/sample/paediatric-first-aid-v3.pptx');
+  await p.getByLabel('Completion list').setInputFiles('public/sample/completions.csv');
+  await p.getByRole('button', { name: 'Read my files' }).click();
+  await p.getByText('Not checked: paediatric-first-aid version 4').waitFor();
+  console.log(w, 'flow ok');
+  await p.close();
+}
+await b.close(); process.exit(failed ? 1 : 0);
