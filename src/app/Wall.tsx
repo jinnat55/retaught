@@ -23,6 +23,11 @@ function paint(c: Cert, face: 'front' | 'back'): THREE.CanvasTexture {
     g.fillStyle = bg; g.fillRect(0, 0, 320, 224);
     g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(12, 12, 296, 200);
     g.fillStyle = fg; fit('Recalled', 76, 52, 800); fit(c.name, 132, 30, 650); fit(why, 178, 26, 500);
+  } else if (c.status === 'updated') {
+    g.fillStyle = '#1f7a4d'; g.fillRect(0, 0, 320, 224);
+    g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(12, 12, 296, 200);
+    g.fillStyle = '#fff'; fit('Up to date', 82, 48, 800); fit(c.name, 136, 30, 650);
+    g.lineWidth = 9; g.beginPath(); g.moveTo(136, 174); g.lineTo(154, 192); g.lineTo(188, 158); g.stroke();
   } else {
     g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, 320, 224);
     g.strokeStyle = '#2c4a66'; g.lineWidth = 3; g.strokeRect(10, 10, 300, 204);
@@ -30,9 +35,7 @@ function paint(c: Cert, face: 'front' | 'back'): THREE.CanvasTexture {
     g.fillStyle = INK; fit('Certificate', 58, 30, 750);
     fit(c.name, 108, 34, 600);
     g.fillStyle = '#5b6b7b'; fit(c.course, 140, 19, 500); fit(c.date, 190, 19, 500);
-    g.beginPath(); g.arc(266, 178, 22, 0, Math.PI * 2);
-    g.fillStyle = c.status === 'updated' ? '#1f7a4d' : '#b9973e'; g.fill();
-    if (c.status === 'updated') { g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(255, 178); g.lineTo(263, 187); g.lineTo(278, 169); g.stroke(); }
+    g.beginPath(); g.arc(266, 178, 22, 0, Math.PI * 2); g.fillStyle = '#b9973e'; g.fill();
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
